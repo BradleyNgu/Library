@@ -51,7 +51,7 @@ html, body {
   cursor: pointer;
   transition: background 0.2s, border-color 0.2s, opacity 0.4s;
 }
-.pill:hover { background: rgb(62 40 25 / 0.92); border-color: rgb(243 223 184 / 0.55); }
+.pill:hover { background: rgb(62 40 25 / 0.92); border-color: #fff; }
 .pill:focus-visible { outline: 2px solid var(--lamp); outline-offset: 3px; }
 .pill:disabled { opacity: 0.35; cursor: default; }
 
@@ -77,7 +77,7 @@ html, body {
   }
 }
 #places .pill, #ornament-list .pill { white-space: nowrap; }
-#ornament-list .on { background: rgb(62 40 25 / 0.92); border-color: rgb(243 223 184 / 0.55); }
+#ornament-list .on { background: rgb(62 40 25 / 0.92); border-color: #fff; }
 #to-room { top: 1.25rem; left: 1.25rem; }
 [data-mode='room'] #places, [data-mode='tree'] #ornament-list, [data-mode='ornament'] #inspect,
 [data-mode='shelf'] #to-room, [data-mode='tree'] #to-room { opacity: 1; }
@@ -244,7 +244,7 @@ html, body {
   rotate: var(--tilt);
   cursor: zoom-in;
 }
-.print:focus-visible { outline: 3px solid #8a3a22; outline-offset: 3px; }
+.print:hover, .print:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
 .print img {
   display: block;
   max-width: 100%;

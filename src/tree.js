@@ -266,7 +266,7 @@ export function createTree(scene) {
     }
   }
   update(0, 0.016, null);
-  return { ornaments, targets, update };
+  return { root, ornaments, targets, update };
 }
 
 const lerp = THREE.MathUtils.lerp;

@@ -436,6 +436,7 @@ export function createRoom(scene) {
   return {
     reading,
     ornaments,
+    shelf,
     update(t, dt) {
       for (const u of updates) u(t, dt);
     },

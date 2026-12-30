@@ -6,6 +6,10 @@ import '@fontsource/alegreya-sc/latin-ext-700.css';
 
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { OutlinePass } from 'three/addons/postprocessing/OutlinePass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { Album } from './album.js';
 import { createBooks, ensureCover, placeholders } from './books.js';
 import { countries } from './countries.js';
@@ -95,6 +99,19 @@ const roomTargets = [
   hitBox(1.05, TREE.height, 1.05, TREE.x, TREE.height / 2, TREE.z, 'tree'),
 ];
 const bookTargets = books.map((b) => b.hit);
+const visuals = { dog: dog.root, shelf: room.shelf, tree: tree.root };
+
+const composer = new EffectComposer(renderer);
+composer.addPass(new RenderPass(scene, camera));
+const outline = new OutlinePass(new THREE.Vector2(1, 1), scene, camera);
+outline.edgeStrength = 6;
+outline.edgeGlow = 0;
+outline.edgeThickness = 1.4;
+outline.pulsePeriod = 0;
+outline.visibleEdgeColor.set('#ffffff');
+outline.hiddenEdgeColor.set('#000000');
+composer.addPass(outline);
+composer.addPass(new OutputPass());
 
 // ---- Camera -----------------------------------------------------------------
 
@@ -159,6 +176,8 @@ function applyCamera() {
 
 function resize() {
   renderer.setSize(innerWidth, innerHeight, false);
+  composer.setSize(innerWidth, innerHeight);
+  outline.setSize(innerWidth, innerHeight);
   Object.assign(rig, poses[place]());
   applyCamera();
   if (openBook) openBook.group.position.copy(readingSpot(openBook));
@@ -376,6 +395,14 @@ function describe(book) {
   return `${book.country.name}${n ? `, ${n} ${n === 1 ? 'picture' : 'pictures'}` : ''}`;
 }
 
+function hoverObject() {
+  if (typeof hovered === 'string') return visuals[hovered];
+  if (hovered?.group) return hovered.group;
+  if (hovered?.holder) return hovered.holder;
+  if (mode === 'shelf' && focused?.group) return focused.group;
+  if (mode === 'tree' && (pointed ?? focused)?.holder) return (pointed ?? focused).holder;
+}
+
 let time = 0;
 const timer = new THREE.Timer();
 timer.connect(document);
@@ -417,7 +444,9 @@ function frame(now) {
   tree.update(time, dt, chosenOrnament);
   inspector.update(dt);
   dog.update(time, dt, hovered === 'dog');
-  renderer.render(scene, camera);
+  const marked = hoverObject();
+  outline.selectedObjects = marked ? [marked] : [];
+  composer.render();
 }
 
 resize();
