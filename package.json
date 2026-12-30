@@ -1,0 +1,26 @@
+{
+  "name": "library",
+  "version": "1.0.0",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build --base=./",
+    "preview": "vite preview"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/BradleyNgu/Library.git"
+  },
+  "type": "module",
+  "bugs": {
+    "url": "https://github.com/BradleyNgu/Library/issues"
+  },
+  "homepage": "https://github.com/BradleyNgu/Library#readme",
+  "dependencies": {
+    "@fontsource/alegreya": "^6.0.1",
+    "@fontsource/alegreya-sc": "^6.0.1",
+    "three": "^0.188.0"
+  },
+  "devDependencies": {
+    "vite": "^8.4.6"
+  }
+}

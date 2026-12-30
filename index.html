@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Library</title>
+    <meta name="description" content="Where all the memories go." />
+    <meta name="theme-color" content="#0d0a08" />
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><path fill='%23a63a32' d='M7 3h18v26H7z'/><path fill='%23e0bd72' d='M7 7h18v2H7zm0 16h18v2H7z'/></svg>" />
+  </head>
+  <body data-mode="moving">
+    <canvas id="scene" aria-hidden="true"></canvas>
+
+    <main>
+      <h1 class="sr-only">Library: a living room with a fire, a sleepy French bulldog and a shelf of travel albums</h1>
+      <button id="to-shelf" class="pill" type="button">Go to the bookshelf</button>
+      <button id="to-room" class="pill" type="button">Back to the fire</button>
+      <p id="label" aria-live="polite"></p>
+      <ul id="book-list" class="sr-only" aria-label="Books on the shelf"></ul>
+    </main>
+
+    <section id="album" role="dialog" aria-modal="true" hidden>
+      <div class="scrim"></div>
+      <div class="stage"><div class="book"></div></div>
+      <button class="pill close" type="button">Put the book back</button>
+      <nav aria-label="Pages">
+        <button class="pill prev" type="button">Previous</button>
+        <span class="count" aria-live="polite"></span>
+        <button class="pill next" type="button">Next</button>
+      </nav>
+    </section>
+
+    <dialog id="zoom" aria-label="Enlarged picture"><img alt="" /></dialog>
+
+    <p class="fallback">This room is drawn in 3D and your browser has WebGL turned off. Turn on hardware acceleration, then reload.</p>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
