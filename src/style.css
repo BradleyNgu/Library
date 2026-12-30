@@ -233,6 +233,78 @@ html, body {
 #zoom::backdrop { background: rgb(8 6 4 / 0.92); }
 #zoom img { width: 100%; height: 100%; object-fit: contain; }
 
+/* ---- Printing ---- */
+
+#album .print-book { position: absolute; top: 1.25rem; right: 1.25rem; }
+
+#print-dialog {
+  width: min(30rem, calc(100vw - 2rem));
+  padding: 1.75rem;
+  border: 1px solid rgb(243 223 184 / 0.28);
+  border-radius: 14px;
+  background: #1c130d;
+  color: var(--lamp);
+  font-size: 1.0625rem;
+  line-height: 1.4;
+}
+#print-dialog::backdrop { background: rgb(8 6 4 / 0.7); }
+#print-dialog h2 { margin: 0 0 1.25rem; font: 700 1.75rem/1.1 'Alegreya SC', Georgia, serif; }
+#print-dialog fieldset { margin: 0 0 1.25rem; padding: 0; border: 0; display: grid; gap: 0.75rem; }
+#print-dialog .paper { grid-auto-flow: column; justify-content: start; gap: 0.5rem 1.5rem; }
+#print-dialog legend { padding: 0; margin-bottom: 0.5rem; font-style: italic; }
+#print-dialog label { display: flex; gap: 0.7rem; align-items: baseline; cursor: pointer; }
+#print-dialog strong { display: block; }
+#print-dialog input { flex: none; margin: 0; accent-color: #e0bd72; translate: 0 0.1em; }
+#print-dialog p { margin: 0 0 0.75rem; }
+#print-dialog .placeholder-note { color: #f0a868; }
+#print-dialog .actions { display: flex; justify-content: flex-end; gap: 0.75rem; margin-top: 1.5rem; }
+#print-dialog .go { background: var(--lamp); color: #2a1a0e; }
+#print-dialog .go:hover { background: #fff3d9; }
+
+#print { display: none; }
+
+@media print {
+  :root { color-scheme: light; }
+  html, body { height: auto; overflow: visible; background: #fff; }
+  body > * { display: none !important; }
+  body > #print { display: block !important; }
+}
+
+.print-side {
+  display: flex;
+  width: var(--sw);
+  height: var(--sh);
+  overflow: hidden;
+  break-after: page;
+  break-inside: avoid;
+}
+.print-side:last-child { break-after: auto; }
+.print-page {
+  flex: none;
+  width: var(--pw);
+  height: var(--sh);
+  overflow: hidden;
+  color: var(--ink);
+  font-size: calc(var(--pw) / 25);
+}
+.print-page .full { display: block; width: 100%; height: 100%; }
+.print-page figure, .print-title {
+  height: 100%;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.8em;
+}
+/* The binding side gets the wider margin. */
+.print-page.right > :not(.full) { padding: 0 9% 0 13%; }
+.print-page.left > :not(.full) { padding: 0 13% 0 9%; }
+.print-page figure img { display: block; max-width: 100%; max-height: calc(var(--sh) * 0.78); }
+.print-page figcaption { font-style: italic; font-size: 0.8em; line-height: 1.3; text-align: center; }
+.print-title canvas { width: 38%; }
+.print-title h2 { margin: 0; font: 700 2.6em/1 'Alegreya SC', Georgia, serif; text-align: center; }
+
 .fallback { display: none; }
 .no-webgl .fallback {
   display: grid;

@@ -1,16 +1,17 @@
 import '@fontsource/alegreya/latin-400.css';
 import '@fontsource/alegreya/latin-400-italic.css';
+import '@fontsource/alegreya/latin-700.css';
 import '@fontsource/alegreya-sc/latin-700.css';
 import '@fontsource/alegreya-sc/latin-ext-700.css';
-import './style.css';
 
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { Album } from './album.js';
-import { createBooks, ensureCover } from './books.js';
+import { createBooks, ensureCover, placeholders } from './books.js';
 import { countries } from './countries.js';
 import { createDog } from './dog.js';
 import { photosFor } from './photos.js';
+import { createPrinter } from './print.js';
 import { createRoom, SHELF } from './room.js';
 import { out, tick, tween } from './tween.js';
 
@@ -67,6 +68,7 @@ dog.root.position.set(-0.52, 0.01, -1.42);
 scene.add(dog.root);
 const books = createBooks(scene, countries, room.ornaments);
 const album = new Album();
+const printer = createPrinter();
 
 const hitBox = (w, h, d, x, y, z, name) => {
   const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d));
@@ -192,7 +194,8 @@ async function takeBook(book) {
     rotation.z = Math.sin(k * Math.PI) * 0.06;
     headlamp.intensity = k * 0.9;
   });
-  await album.open(book.country, cover, photosFor(book.country.slug));
+  const own = photosFor(book.country.slug);
+  await album.open(book.country, cover, own.length ? own : placeholders(book.country));
   book.group.visible = false;
   setMode('book');
 }
@@ -283,10 +286,11 @@ canvas.addEventListener('pointerup', (e) => {
 ui.toShelf.addEventListener('click', () => mode === 'room' && travel('shelf'));
 ui.toRoom.addEventListener('click', () => mode === 'shelf' && travel('room'));
 album.close.addEventListener('click', () => mode === 'book' && returnBook());
+album.root.querySelector('.print-book').addEventListener('click', () => mode === 'book' && printer.open(openBook.country, album.photos));
 album.root.querySelector('.scrim').addEventListener('click', () => mode === 'book' && returnBook());
 
 addEventListener('keydown', (e) => {
-  if (album.zoom.open) return;
+  if (document.querySelector('dialog[open]')) return;
   if (mode === 'book') {
     if (e.key === 'ArrowRight') album.turn(1);
     if (e.key === 'ArrowLeft') album.turn(-1);
@@ -306,7 +310,8 @@ const timer = new THREE.Timer();
 timer.connect(document);
 function frame(now) {
   timer.update(now);
-  const dt = Math.min(timer.getDelta(), 0.05);
+  // The first frame can carry a timestamp from before the timer started, so never go backwards.
+  const dt = THREE.MathUtils.clamp(timer.getDelta(), 0, 0.05);
   time += dt;
   tick(dt);
 

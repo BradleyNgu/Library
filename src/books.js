@@ -175,21 +175,26 @@ function spineCanvas(country, t, h) {
   });
 }
 
-function coverCanvas(country) {
+/** Front cover, for the screen or (with `print`) for paper, where the page shape can differ. */
+export function coverCanvas(country, { ratio = COVER_RATIO, height = 1200, print = false } = {}) {
   const H = 1200;
-  return paint(Math.round(H * COVER_RATIO), H, (ctx, w) => {
+  return paint(Math.round(height * ratio), height, (ctx) => {
+    ctx.scale(height / H, height / H);
+    const w = H * ratio;
+    const spine = print ? 0 : 10;
     weave(ctx, w, H, country.cloth, country.name.length * 29);
     ctx.strokeStyle = ctx.fillStyle = country.foil;
     ctx.lineWidth = 7;
-    ctx.strokeRect(62, 52, w - 114, H - 104);
+    ctx.strokeRect(52 + spine, 52, w - 104 - spine, H - 104);
     ctx.lineWidth = 2.5;
-    ctx.strokeRect(78, 68, w - 146, H - 136);
-    const cx = w / 2 + 5;
+    ctx.strokeRect(68 + spine, 68, w - 136 - spine, H - 136);
+    const cx = (w + spine) / 2;
     drawMotif(ctx, country.motif, cx, H * 0.4, w * 0.27);
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     fitText(ctx, country.name, 150, w - 250);
     ctx.fillText(country.name, cx, H * 0.73);
+    if (print) return;
     // The groove where the board hinges.
     const g = ctx.createLinearGradient(0, 0, 56, 0);
     g.addColorStop(0, 'rgba(0,0,0,.25)');
@@ -200,6 +205,58 @@ function coverCanvas(country) {
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, 56, H);
   });
+}
+
+export function backCoverCanvas(country, { ratio, height }) {
+  const H = 1200;
+  return paint(Math.round(height * ratio), height, (ctx) => {
+    ctx.scale(height / H, height / H);
+    weave(ctx, H * ratio, H, country.cloth, country.name.length * 31);
+    ctx.strokeStyle = country.foil;
+    drawMotif(ctx, country.motif, (H * ratio) / 2, H / 2, 70);
+  });
+}
+
+/** Whichever of the book's two colours shows up best on paper. */
+function inkFor({ cloth, foil }) {
+  const light = (hex) => new THREE.Color(hex).getHSL({}).l;
+  return light(cloth) < light(foil) ? cloth : foil;
+}
+
+export function motifCanvas(country) {
+  return paint(600, 600, (ctx) => {
+    ctx.strokeStyle = inkFor(country);
+    drawMotif(ctx, country.motif, 300, 300, 260);
+  });
+}
+
+const PLACEHOLDERS = 10;
+const standIns = new Map();
+
+/** Stand-in pictures for a country that has none yet: wide and tall ones, mixed. */
+export function placeholders(country) {
+  if (!standIns.has(country.slug)) {
+    const draw = (w, h) => paint(w, h, (ctx) => {
+      ctx.fillStyle = '#eee6d4';
+      ctx.fillRect(0, 0, w, h);
+      ctx.globalAlpha = 0.16;
+      ctx.fillStyle = inkFor(country);
+      ctx.fillRect(0, 0, w, h);
+      ctx.globalAlpha = 0.7;
+      ctx.strokeStyle = inkFor(country);
+      drawMotif(ctx, country.motif, w / 2, h / 2, 170);
+      ctx.lineWidth = 4;
+      ctx.setLineDash([22, 16]);
+      ctx.strokeRect(36, 36, w - 72, h - 72);
+    }).toDataURL('image/jpeg', 0.9);
+    const wide = draw(1200, 800);
+    const tall = draw(800, 1200);
+    const shapes = [wide, tall, tall, wide];
+    standIns.set(country.slug, Array.from({ length: PLACEHOLDERS }, (_, i) => ({
+      url: shapes[i % shapes.length], caption: `Photo ${i + 1}`, placeholder: true,
+    })));
+  }
+  return standIns.get(country.slug);
 }
 
 /** Line drawings stamped in foil. `s` is half the width of the drawing. */

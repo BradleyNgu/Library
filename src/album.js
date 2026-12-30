@@ -93,12 +93,12 @@ export class Album {
 
   titlePage(country, photos) {
     const page = el('div', 'title-page', el('h2', '', country.name));
-    if (photos.length) {
+    if (!photos[0].placeholder) {
       page.append(el('p', '', photos.length === 1 ? '1 picture' : `${photos.length} pictures`));
     } else if (import.meta.env.DEV) {
-      page.append(el('p', '', 'This album is empty. Copy pictures into', el('code', '', `photos/${country.slug}`), 'and they will appear here.'));
+      page.append(el('p', '', 'Placeholders for now. Copy your pictures into', el('code', '', `photos/${country.slug}`), 'and they will take over.'));
     } else {
-      page.append(el('p', '', 'No pictures yet.'));
+      page.append(el('p', '', 'Pictures to come.'));
     }
     return page;
   }

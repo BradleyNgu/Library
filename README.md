@@ -20,6 +20,15 @@ Copy them into the country's folder, for example `photos/japan/`. They show up i
 - Order follows the file name, so `01-...`, `02-...` puts them in sequence.
 - The file name becomes the caption: `01-kyoto-at-dusk.jpg` shows "Kyoto at dusk". Camera names like `IMG_4821.jpg` get no caption.
 
+A country with no pictures shows ten placeholders. They all go away once its folder has a picture in it.
+
+## Print a book
+
+Open a book and choose **Print book**. Set the printer to double-sided, 100% scale, with no added headers or margins.
+
+- **Folded booklet:** flip on the short edge, fold the stack in half and staple the fold.
+- **One page per side:** flip on the long edge, then bind along the left. For a print shop, choose "Save as PDF" as the printer and send them the file.
+
 ## Add or change a country
 
 Edit the list in `src/countries.js`, then make a matching folder in `photos/` (lowercase, dashes for spaces: `photos/new-zealand/`).

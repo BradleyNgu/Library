@@ -6,6 +6,9 @@
     <title>Library</title>
     <meta name="description" content="Where all the memories go." />
     <meta name="theme-color" content="#0d0a08" />
+    <!-- Styles load here, not from main.js, so the page is never drawn without them. -->
+    <style>html { background: #0d0a08; }</style>
+    <link rel="stylesheet" href="/src/style.css" />
     <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><path fill='%23a63a32' d='M7 3h18v26H7z'/><path fill='%23e0bd72' d='M7 7h18v2H7zm0 16h18v2H7z'/></svg>" />
   </head>
   <body data-mode="moving">
@@ -23,6 +26,7 @@
       <div class="scrim"></div>
       <div class="stage"><div class="book"></div></div>
       <button class="pill close" type="button">Put the book back</button>
+      <button class="pill print-book" type="button">Print book</button>
       <nav aria-label="Pages">
         <button class="pill prev" type="button">Previous</button>
         <span class="count" aria-live="polite"></span>
@@ -31,6 +35,36 @@
     </section>
 
     <dialog id="zoom" aria-label="Enlarged picture"><img alt="" /></dialog>
+
+    <dialog id="print-dialog" aria-labelledby="print-title">
+      <form>
+        <h2 id="print-title"></h2>
+        <fieldset>
+          <legend>Layout</legend>
+          <label>
+            <input type="radio" name="layout" value="booklet" checked />
+            <span><strong>Folded booklet</strong> Two pages on each side of the paper. Fold the stack in half and staple the fold.</span>
+          </label>
+          <label>
+            <input type="radio" name="layout" value="single" />
+            <span><strong>One page per side</strong> Full-size pages, for a print shop or to bind along the left edge.</span>
+          </label>
+        </fieldset>
+        <fieldset class="paper">
+          <legend>Paper</legend>
+          <label><input type="radio" name="paper" value="letter" /> Letter</label>
+          <label><input type="radio" name="paper" value="a4" /> A4</label>
+        </fieldset>
+        <p class="summary" aria-live="polite"></p>
+        <p class="placeholder-note">This book still has placeholder pictures in it.</p>
+        <div class="actions">
+          <button class="pill cancel" type="button">Cancel</button>
+          <button class="pill go" type="submit">Print</button>
+        </div>
+      </form>
+    </dialog>
+
+    <div id="print"></div>
 
     <p class="fallback">This room is drawn in 3D and your browser has WebGL turned off. Turn on hardware acceleration, then reload.</p>
 

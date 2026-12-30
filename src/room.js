@@ -514,7 +514,7 @@ function createSparks() {
     update(dt) {
       life.forEach((s, i) => {
         s.age += dt;
-        if (s.age > s.span) {
+        if (s.age >= s.span) {
           s.age = 0;
           s.span = 0.8 + Math.random() * 1.8;
           s.x = (Math.random() - 0.5) * 0.5;
