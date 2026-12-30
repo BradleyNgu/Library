@@ -10,7 +10,7 @@ import stuff from './previews/stuff.jpg';
 
 export const sites = [
   { title: 'Happy Anniversary', url: 'https://www.bradleynicole.love', icon: 'heart', preview: anniversary },
-  { title: 'Happy birthday, Nicole', url: 'https://happy-birthday-nicole-zeta.vercel.app', icon: 'cake', preview: stuff },
+  { title: 'Happy birthday, Nicole', url: 'https://www.nicolebirthday.online', icon: 'cake', preview: stuff },
 ];
 
 /** Tab icons on a 16 x 16 grid, as [colour, path] with the even-odd fill rule. */
