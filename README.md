@@ -1,7 +1,7 @@
 # Library
 Where all the memories go
 
-A living room with a fire, a French bulldog and a shelf of travel albums. Each book is a country.
+A living room with a fire, a French bulldog, a Christmas tree and a shelf of travel albums. Each book is a country. Three ornaments on the tree can be taken down and looked at up close.
 
 ## Run it
 
@@ -20,7 +20,7 @@ Copy them into the country's folder, for example `photos/japan/`. They show up i
 - Order follows the file name, so `01-...`, `02-...` puts them in sequence.
 - The file name becomes the caption: `01-kyoto-at-dusk.jpg` shows "Kyoto at dusk". Camera names like `IMG_4821.jpg` get no caption.
 
-A country with no pictures shows ten placeholders. They all go away once its folder has a picture in it.
+A country's book stays in storage until its folder has a picture in it, then it appears on the shelf by itself. Canada and Mexico are marked `shelved: true` in `src/countries.js`, so they are out already, with ten placeholders each until their first picture goes in.
 
 ## Print a book
 

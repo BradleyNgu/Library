@@ -66,8 +66,8 @@ export function createInspector(camera, canvas, headlamp, reducedMotion) {
     zoom = damp(zoom, zoomTo, 10, dt);
 
     const t = Math.tan(degToRad(camera.fov / 2));
-    const distance = (held.radius * 1.14) / (t * Math.min(1, camera.aspect)) / zoom;
-    position.set(0, distance * t * 0.06, -distance).applyQuaternion(camera.quaternion).add(camera.position);
+    const distance = (held.radius * 1.28) / (t * Math.min(1, camera.aspect)) / zoom;
+    position.set(0, distance * t * 0.12, -distance).applyQuaternion(camera.quaternion).add(camera.position);
     rotation.setFromEuler(euler.set(angle.pitch, angle.yaw, 0, 'XYZ')).premultiply(camera.quaternion);
     held.holder.position.lerpVectors(fromPosition, position, k);
     held.holder.quaternion.slerpQuaternions(fromTurn, rotation, k);

@@ -169,21 +169,28 @@ export function buildHead(coat) {
     nostril.position.set(s * 0.0095, -0.018, 0.1175);
   }
 
-  const eyeMat = new THREE.MeshPhysicalMaterial({ color: '#2a1409', roughness: 0.08, clearcoat: 1 });
-  const glint = new THREE.MeshBasicMaterial({ color: '#ffe9cf' });
-  const lidMat = new THREE.MeshStandardMaterial({ color: '#6b4a30', roughness: 0.9 });
+  const eyeMat = new THREE.MeshPhysicalMaterial({
+    color: '#2a1409', roughness: 0.08, clearcoat: 1,
+    polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 2,
+  });
+  const glint = new THREE.MeshBasicMaterial({ color: '#ffe9cf', depthTest: true });
+  const lidMat = new THREE.MeshLambertMaterial({ color: '#6b4a30', envMapIntensity: 0, side: THREE.DoubleSide });
   const lids = [];
+  const sparks = [];
   const ears = [];
   for (const s of [-1, 1]) {
     const eye = new THREE.Group();
     eye.position.set(s * 0.054, 0.001, 0.0665);
     eye.rotation.y = s * 0.28;
     head.add(eye);
-    add(eye, new THREE.SphereGeometry(0.0196, 24, 16), eyeMat);
-    const spark = new THREE.Mesh(new THREE.SphereGeometry(0.0034, 10, 8), glint);
-    spark.position.set(-s * 0.005 + 0.003, 0.0055, 0.0186);
+    add(eye, new THREE.SphereGeometry(0.019, 24, 16), eyeMat);
+    const spark = new THREE.Mesh(new THREE.SphereGeometry(0.0024, 10, 8), glint);
+    spark.position.set(-s * 0.004, 0.0045, 0.0155);
     eye.add(spark);
-    lids.push(add(eye, new THREE.SphereGeometry(0.0212, 24, 10, 0, Math.PI * 2, 0, Math.PI / 2), lidMat));
+    sparks.push(spark);
+    const lid = add(eye, new THREE.SphereGeometry(0.0235, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2), lidMat);
+    lid.renderOrder = 1;
+    lids.push(lid);
 
     const ear = new THREE.Group();
     ear.position.set(s * 0.064, 0.05, -0.004);
@@ -192,7 +199,7 @@ export function buildHead(coat) {
     add(ear, earGeometry(true), coat);
     ears.push(ear);
   }
-  return { head, lids, ears };
+  return { head, lids, sparks, ears };
 }
 
 export function createDog() {
@@ -211,7 +218,7 @@ export function createDog() {
     vertexColors: true, roughness: 0.82, sheen: 0.5, sheenRoughness: 0.5, sheenColor: '#ffcf9a',
   });
   const body = add(dog, meshFromSdf(bodySdf, [-0.21, -0.02, -0.4], [0.21, 0.28, 0.3], 0.0055, bodyColor), coat);
-  const { head, lids, ears } = buildHead(coat);
+  const { head, lids, sparks, ears } = buildHead(coat);
   dog.add(head);
 
   const damp = THREE.MathUtils.damp;
@@ -237,7 +244,11 @@ export function createDog() {
     const closed = Math.sin(Math.min(1, blink) * Math.PI);
     const resting = 0.3 + Math.sin(time * 0.35) * 0.3;
     const lid = THREE.MathUtils.lerp(resting, -0.65, alert);
-    for (const l of lids) l.rotation.x = THREE.MathUtils.lerp(lid, 1.35, closed);
+    const pose = THREE.MathUtils.lerp(lid, 1.35, closed);
+    for (const l of lids) l.rotation.x = pose;
+    // The highlight lives on the eyeball; hide it once the lid covers that spot.
+    const shown = pose < 0.05;
+    for (const spark of sparks) spark.visible = shown;
 
     if (time > nextTwitch) {
       twitch = 1;

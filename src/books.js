@@ -6,13 +6,14 @@ import { SHELF } from './room.js';
 export const COVER_RATIO = 0.74; // cover width / height, shared with the open album
 
 const ROWS = [3, 2, 1]; // shelf levels that hold books, top one first
+const PER_ROW = 8; // a level fills up to here before the next one is used
 const GAP = 0.003;
 const BOARD = 0.004;
 const BULGE = 0.009;
 
 /** Builds one book per country and stands them on the shelf. */
 export function createBooks(scene, countries, ornaments) {
-  const perRow = Math.ceil(countries.length / ROWS.length);
+  const perRow = Math.max(PER_ROW, Math.ceil(countries.length / ROWS.length));
   const books = [];
 
   ROWS.forEach((level, rowIndex) => {

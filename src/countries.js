@@ -1,4 +1,5 @@
-// Every entry here becomes a book on the shelf, in this order.
+// Every entry here is a book, in shelf order. A book stays in storage until its photos folder
+// has a picture in it. `shelved: true` puts it on the shelf even without pictures.
 //
 //   name    what is printed on the spine and cover
 //   cloth   the colour of the book
@@ -22,7 +23,7 @@ export const countries = [
   { name: 'Norway', cloth: '#24474a', foil: CREAM, motif: 'pines' },
 
   { name: 'Thailand', cloth: '#d09a3a', foil: INK, motif: 'palms' },
-  { name: 'Mexico', cloth: '#1f6a62', foil: CREAM, motif: 'sun' },
+  { name: 'Mexico', cloth: '#1f6a62', foil: CREAM, motif: 'sun', shelved: true },
   { name: 'Egypt', cloth: '#c7a873', foil: INK, motif: 'dunes' },
   { name: 'Ireland', cloth: '#2f5a3c', foil: GOLD, motif: 'waves' },
   { name: 'India', cloth: '#a8452a', foil: GOLD, motif: 'blossom' },
@@ -33,7 +34,7 @@ export const countries = [
   { name: 'New Zealand', cloth: '#39464f', foil: GOLD, motif: 'pines' },
   { name: 'Spain', cloth: '#8e2b2b', foil: GOLD, motif: 'arches' },
   { name: 'Vietnam', cloth: '#6f7f4a', foil: CREAM, motif: 'palms' },
-  { name: 'Canada', cloth: '#d9c9a8', foil: '#8b2a22', motif: 'pines' },
+  { name: 'Canada', cloth: '#d9c9a8', foil: '#8b2a22', motif: 'pines', shelved: true },
   { name: 'Turkey', cloth: '#1f5866', foil: GOLD, motif: 'arches' },
   { name: 'Brazil', cloth: '#c4803a', foil: INK, motif: 'palms' },
   { name: 'Argentina', cloth: '#4f3a56', foil: GOLD, motif: 'peaks' },
