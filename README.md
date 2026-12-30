@@ -1,7 +1,7 @@
 # Library
 Where all the memories go
 
-A living room with a fire, a French bulldog, a Christmas tree and a shelf of travel albums. Each book is a country. Three ornaments on the tree can be taken down and looked at up close.
+A living room with a fire, a French bulldog, a Christmas tree, a computer and a shelf of travel albums. Each book is a country. Three ornaments on the tree can be taken down and looked at up close. The computer has our other websites open in its browser.
 
 ## Run it
 
@@ -32,6 +32,10 @@ Open a book and choose **Print book**. Set the printer to double-sided, 100% sca
 ## Add or change a country
 
 Edit the list in `src/countries.js`, then make a matching folder in `photos/` (lowercase, dashes for spaces: `photos/new-zealand/`).
+
+## Add a website to the computer
+
+Each entry in `src/sites.js` is a browser tab. Give it a title, the site's published address, an icon and a picture of the site (about 1120 x 568) in `src/previews/`. The tabs show the live sites, so they need an internet connection and pick up changes when you deploy them.
 
 ## Publish
 

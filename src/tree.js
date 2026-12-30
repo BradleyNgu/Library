@@ -82,6 +82,10 @@ export function createTree(scene) {
   // Keeps the light from showing straight through the middle.
   put(new THREE.ConeGeometry(0.42, 1.76, 24, 1, true), std({ color: '#16301d', roughness: 1 }), 0, 1.22, 0);
 
+  // Never drawn in the room: it fills the gaps between branches for the hover outline.
+  const profile = Array.from({ length: 12 }, (_, i) => LOW + ((HIGH - LOW) * i) / 11).map((y) => new THREE.Vector2(reach(y) * 0.95, y));
+  put(new THREE.LatheGeometry(profile, 32), std({}), 0, 0, 0).layers.disableAll();
+
   const needles = std({ vertexColors: true, roughness: 0.75, side: THREE.DoubleSide });
   const sizes = [0.62, 0.42, 0.24].map((length, i) => ({ length, geometry: spray(length, [15, 10, 6][i], 40 + i), list: [] }));
   const COUNT = 460;

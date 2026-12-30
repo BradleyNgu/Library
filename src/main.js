@@ -6,15 +6,14 @@ import '@fontsource/alegreya-sc/latin-ext-700.css';
 
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
-import { OutlinePass } from 'three/addons/postprocessing/OutlinePass.js';
-import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { Album } from './album.js';
 import { createBooks, ensureCover, placeholders } from './books.js';
 import { countries } from './countries.js';
+import { createDesk, DESK } from './desk.js';
+import { createDesktop } from './desktop.js';
 import { createDog } from './dog.js';
 import { createInspector } from './inspect.js';
+import { createOutline } from './outline.js';
 import { photosFor } from './photos.js';
 import { createPrinter } from './print.js';
 import { createRoom, SHELF } from './room.js';
@@ -29,6 +28,8 @@ const canvas = $('scene');
 const ui = {
   toShelf: $('to-shelf'),
   toTree: $('to-tree'),
+  toDesk: $('to-desk'),
+  desktop: $('desktop'),
   toRoom: $('to-room'),
   ornaments: $('ornament-list'),
   inspect: $('inspect'),
@@ -36,10 +37,10 @@ const ui = {
   list: $('book-list'),
 };
 
-// room -> shelf -> book, or room -> tree -> ornament.
+// room -> shelf -> book, or room -> tree -> ornament, or room -> desk.
 // 'moving' blocks input while something is animating.
 let mode = 'moving';
-let hovered = null; // 'dog' | 'shelf' | 'tree' | a book | an ornament
+let hovered = null; // 'dog' | 'shelf' | 'tree' | 'desk' | a book | an ornament
 let focused = null; // book or ornament chosen with the keyboard
 let pointed = null; // ornament whose button is under the cursor
 let openBook = null;
@@ -84,6 +85,8 @@ const album = new Album();
 const printer = createPrinter();
 const tree = createTree(scene);
 const inspector = createInspector(camera, canvas, headlamp, reducedMotion);
+const desk = createDesk(scene);
+const desktop = createDesktop({ onTab: desk.show, onClose: () => mode === 'desk' && travel('room') });
 
 const hitBox = (w, h, d, x, y, z, name) => {
   const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d));
@@ -97,34 +100,24 @@ const roomTargets = [
   hitBox(SHELF.width + 0.1, SHELF.height, SHELF.depth + 0.1, SHELF.x, SHELF.height / 2, SHELF.back + SHELF.depth / 2, 'shelf'),
   hitBox(0.75, 0.45, 0.75, -0.5, 0.24, -1.4, 'dog'),
   hitBox(1.05, TREE.height, 1.05, TREE.x, TREE.height / 2, TREE.z, 'tree'),
+  hitBox(DESK.depth, 1.32, DESK.width, DESK.x, 0.66, DESK.z, 'desk'),
 ];
 const bookTargets = books.map((b) => b.hit);
-const visuals = { dog: dog.root, shelf: room.shelf, tree: tree.root };
-
-const composer = new EffectComposer(renderer);
-composer.addPass(new RenderPass(scene, camera));
-const outline = new OutlinePass(new THREE.Vector2(1, 1), scene, camera);
-outline.edgeStrength = 6;
-outline.edgeGlow = 0;
-outline.edgeThickness = 1.4;
-outline.pulsePeriod = 0;
-outline.visibleEdgeColor.set('#ffffff');
-outline.hiddenEdgeColor.set('#000000');
-composer.addPass(outline);
-composer.addPass(new OutputPass());
+const visuals = { dog: dog.root, shelf: room.shelf, tree: tree.root, desk: desk.root };
+const outline = createOutline(renderer, scene, camera);
 
 // ---- Camera -----------------------------------------------------------------
 
 const poses = {
   room() {
     const aspect = innerWidth / innerHeight;
-    // Narrow windows get a wider lens so the tree, fire and shelf still fit.
-    const wide = 2 * Math.atan(Math.tan(degToRad(42)) / aspect);
+    // Narrow windows get a wider lens so the tree, fire, shelf and desk still fit.
+    const wide = 2 * Math.atan(Math.tan(degToRad(45)) / aspect);
     return {
-      pos: new THREE.Vector3(0.05, 1.14, 1.35),
-      look: new THREE.Vector3(-0.24, 0.74, -3),
-      fov: Math.min(76, Math.max(52, THREE.MathUtils.radToDeg(wide))),
-      yaw: aspect < 1.3 ? 0.6 : 0.2,
+      pos: new THREE.Vector3(0.05, 1.14, 2.15),
+      look: new THREE.Vector3(aspect < 1.3 ? -0.3 : 0.48, 0.74, -2.93),
+      fov: Math.min(76, Math.max(50, THREE.MathUtils.radToDeg(wide))),
+      yaw: aspect < 1.3 ? 0.6 : 0.09,
       pitch: 0.08,
     };
   },
@@ -156,9 +149,32 @@ const poses = {
       pitch: 0.035,
     };
   },
+  desk() {
+    // Straight in front of the monitor and perfectly still, so the real page can lie exactly over it.
+    const { height, centre, normal } = desk.screen;
+    const fov = 40;
+    const above = 80; // room for the way back
+    const below = 32;
+    const pixels = Math.min(innerHeight - above - below, ((innerWidth - 64) * 9) / 16);
+    const distance = (height * innerHeight) / (2 * Math.tan(degToRad(fov / 2)) * pixels);
+    const look = centre.clone();
+    look.y += ((above - below) / 2) * (height / pixels);
+    return { pos: look.clone().addScaledVector(normal, distance), look, fov, yaw: 0, pitch: 0 };
+  },
 };
 
+/** Where the monitor's screen is in the window, in whole CSS pixels and never smaller than what is drawn. */
+function screenRect() {
+  const [a, b] = desk.screen.corners.map((corner) => corner.clone().project(camera));
+  const left = Math.floor(((a.x + 1) / 2) * innerWidth) - 1;
+  const top = Math.floor(((1 - a.y) / 2) * innerHeight) - 1;
+  const right = Math.ceil(((b.x + 1) / 2) * innerWidth) + 1;
+  const bottom = Math.ceil(((1 - b.y) / 2) * innerHeight) + 1;
+  return { left, top, width: right - left, height: bottom - top };
+}
+
 let place = 'room';
+let skipped = 0; // frames not drawn since the last one, see frame()
 const rig = poses.room();
 const sway = { x: 0, y: 0 };
 const pointer = { x: 0, y: 0, inside: false };
@@ -176,15 +192,17 @@ function applyCamera() {
 
 function resize() {
   renderer.setSize(innerWidth, innerHeight, false);
-  composer.setSize(innerWidth, innerHeight);
-  outline.setSize(innerWidth, innerHeight);
+  outline.resize();
   Object.assign(rig, poses[place]());
   applyCamera();
+  if (mode === 'desk') desktop.place(screenRect());
+  skipped = Infinity;
   if (openBook) openBook.group.position.copy(readingSpot(openBook));
 }
 addEventListener('resize', resize);
 
 async function travel(to) {
+  if (place === 'desk') desktop.close();
   setMode('moving');
   place = to;
   const a = { pos: rig.pos.clone(), look: rig.look.clone(), fov: rig.fov, yaw: rig.yaw, pitch: rig.pitch };
@@ -207,6 +225,10 @@ async function travel(to) {
     await tween(1700, moveTo);
   }
   setMode(to);
+  if (to === 'desk') {
+    applyCamera();
+    desktop.open(screenRect());
+  }
 }
 
 // ---- Taking a book off the shelf --------------------------------------------
@@ -327,7 +349,9 @@ function setMode(next) {
   document.body.dataset.mode = next;
   ui.toShelf.inert = next !== 'room';
   ui.toTree.inert = next !== 'room';
-  ui.toRoom.inert = next !== 'shelf' && next !== 'tree';
+  ui.toDesk.inert = next !== 'room';
+  ui.toRoom.inert = next !== 'shelf' && next !== 'tree' && next !== 'desk';
+  ui.desktop.inert = next !== 'desk';
   ui.ornaments.inert = next !== 'tree';
   ui.inspect.inert = next !== 'ornament';
   ui.list.inert = next !== 'shelf';
@@ -363,14 +387,15 @@ canvas.addEventListener('pointerup', (e) => {
   movePointer(e);
   const target = pick();
   if (e.pointerType !== 'mouse') pointer.inside = target === 'dog';
-  if (target === 'shelf' || target === 'tree') travel(target);
+  if (target === 'shelf' || target === 'tree' || target === 'desk') travel(target);
   else if (target?.country) takeBook(target);
   else if (target?.holder) takeOrnament(target);
 });
 
 ui.toShelf.addEventListener('click', () => mode === 'room' && travel('shelf'));
 ui.toTree.addEventListener('click', () => mode === 'room' && travel('tree'));
-ui.toRoom.addEventListener('click', () => (mode === 'shelf' || mode === 'tree') && travel('room'));
+ui.toDesk.addEventListener('click', () => mode === 'room' && travel('desk'));
+ui.toRoom.addEventListener('click', () => (mode === 'shelf' || mode === 'tree' || mode === 'desk') && travel('room'));
 ui.inspect.querySelector('button').addEventListener('click', () => mode === 'ornament' && hangOrnament());
 album.close.addEventListener('click', () => mode === 'book' && returnBook());
 album.root.querySelector('.print-book').addEventListener('click', () => mode === 'book' && printer.open(openBook.country, album.photos));
@@ -385,7 +410,7 @@ addEventListener('keydown', (e) => {
   } else if (mode === 'ornament') {
     if (e.key === 'Escape') hangOrnament();
     else if (inspector.key(e.key)) e.preventDefault();
-  } else if ((mode === 'shelf' || mode === 'tree') && e.key === 'Escape') travel('room');
+  } else if ((mode === 'shelf' || mode === 'tree' || mode === 'desk') && e.key === 'Escape') travel('room');
 });
 
 // ---- Frame loop -------------------------------------------------------------
@@ -444,9 +469,11 @@ function frame(now) {
   tree.update(time, dt, chosenOrnament);
   inspector.update(dt);
   dog.update(time, dt, hovered === 'dog');
-  const marked = hoverObject();
-  outline.selectedObjects = marked ? [marked] : [];
-  composer.render();
+  // At the desk only a strip of wall shows, so leave the graphics card to the websites.
+  if (mode === 'desk' && ++skipped < 4) return;
+  skipped = 0;
+  renderer.render(scene, camera);
+  outline.draw(hoverObject());
 }
 
 resize();

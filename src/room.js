@@ -23,7 +23,7 @@ SHELF.front = SHELF.back + SHELF.depth;
 SHELF.inner = SHELF.width - SHELF.board * 2;
 
 /** Box whose texture keeps its real-world size. With `grain`, u follows the longest side. */
-function box(w, h, d, grain = true) {
+export function box(w, h, d, grain = true) {
   const g = new THREE.BoxGeometry(w, h, d);
   const size = [w, h, d];
   const { position: p, normal: n, uv } = g.attributes;
@@ -403,11 +403,11 @@ export function createRoom(scene) {
   // ---- Your chair and side table --------------------------------------------
   const leather = std({ color: '#6e3d25', roughness: 0.55, bumpMap: texture(noise(256, 14), { repeat: [2, 2], color: false }), bumpScale: 0.5 });
   for (const s of [-1, 1]) {
-    put(new RoundedBoxGeometry(0.2, 0.17, 0.95, 8, 0.08), leather, s * 0.5, 0.63, 0.85, scene);
-    put(new RoundedBoxGeometry(0.17, 0.56, 0.9, 6, 0.05), leather, s * 0.5, 0.3, 0.87, scene);
+    put(new RoundedBoxGeometry(0.2, 0.17, 0.95, 8, 0.08), leather, s * 0.5, 0.63, 1.65, scene);
+    put(new RoundedBoxGeometry(0.17, 0.56, 0.9, 6, 0.05), leather, s * 0.5, 0.3, 1.67, scene);
   }
   const table = new THREE.Group();
-  table.position.set(1.02, 0, 0.1);
+  table.position.set(1.02, 0, 0.9);
   scene.add(table);
   put(new THREE.CylinderGeometry(0.24, 0.235, 0.025, 48), walnut, 0, 0.55, 0, table);
   put(new THREE.CylinderGeometry(0.02, 0.028, 0.54, 20), walnut, 0, 0.27, 0, table);
@@ -465,7 +465,7 @@ function sprite(map, color, size, opacity) {
 }
 
 /** Arching stems with leaves along them, drawn as one instanced mesh. */
-function foliage({ stems, length, spread, droop, leaf, color, seed, frontOnly = false }) {
+export function foliage({ stems, length, spread, droop, leaf, color, seed, frontOnly = false }) {
   const r = rng(seed);
   const shape = new THREE.Shape();
   shape.moveTo(0, 0);

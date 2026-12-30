@@ -80,9 +80,9 @@ html, body {
 #ornament-list .on { background: rgb(62 40 25 / 0.92); border-color: #fff; }
 #to-room { top: 1.25rem; left: 1.25rem; }
 [data-mode='room'] #places, [data-mode='tree'] #ornament-list, [data-mode='ornament'] #inspect,
-[data-mode='shelf'] #to-room, [data-mode='tree'] #to-room { opacity: 1; }
+[data-mode='shelf'] #to-room, [data-mode='tree'] #to-room, [data-mode='desk'] #to-room { opacity: 1; }
 [data-mode='room'] #places .pill, [data-mode='tree'] #ornament-list .pill, [data-mode='ornament'] #inspect .pill,
-[data-mode='shelf'] #to-room, [data-mode='tree'] #to-room { pointer-events: auto; }
+[data-mode='shelf'] #to-room, [data-mode='tree'] #to-room, [data-mode='desk'] #to-room { pointer-events: auto; }
 
 #inspect { inset: 0; text-align: center; }
 #inspect .pill { position: absolute; top: 1.25rem; left: 1.25rem; }
@@ -126,6 +126,91 @@ html, body {
   transition: opacity 0.2s;
 }
 #label.on { opacity: 1; }
+
+/* ---- The computer ---- */
+
+/* Lies exactly over the monitor; desktop.js sets the position and desk.js paints a copy of it. */
+#desktop {
+  position: fixed;
+  left: var(--left);
+  top: var(--top);
+  width: var(--width);
+  height: var(--height);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: #1f2023;
+  color: #e8eaed;
+  font: calc(var(--bar, 34px) * 0.4)/1.2 'Segoe UI', system-ui, sans-serif;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.15s, visibility 0.15s;
+}
+[data-mode='desk'] #desktop { opacity: 1; visibility: visible; transition: opacity 0.3s; }
+.screen-filled[data-mode='desk'] #desktop { inset: 0; width: 100%; height: 100%; }
+.screen-filled[data-mode='desk'] #to-room { display: none; }
+
+#desktop button {
+  flex: none;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+#desktop svg { width: 1.25em; height: 1.25em; }
+#desktop :is(.fill, .shut, .reload, .address) svg { fill: none; stroke: currentColor; stroke-width: 1.3; }
+#desktop :is(button, a):focus-visible { outline: 2px solid #fff; outline-offset: -3px; }
+
+.tabstrip { flex: none; display: flex; height: var(--bar); }
+.tabstrip [role='tablist'] { flex: 1; min-width: 0; display: flex; gap: 0.45em; padding: 0.4em 0.65em 0; }
+#desktop [role='tab'] {
+  flex: 0 1 15.4em;
+  min-width: 2.6em;
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+  padding: 0 0.85em;
+  border-radius: 0.65em 0.65em 0 0;
+  color: #b4b8bd;
+}
+#desktop [role='tab']:hover { background: #2d2e32; }
+#desktop [role='tab'][aria-selected='true'] { background: #3b3c40; color: #e8eaed; }
+[role='tab'] svg { flex: none; }
+[role='tab'] span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#desktop :is(.fill, .shut) { width: 3em; }
+#desktop .fill:hover { background: #3b3c40; }
+#desktop .shut:hover { background: #c42b1c; }
+
+.toolbar { flex: none; display: flex; align-items: center; gap: 0.5em; height: var(--bar); padding: 0 0.85em 0 0.6em; background: #3b3c40; }
+#desktop .reload { width: 2em; height: 2em; border-radius: 50%; }
+#desktop .reload:hover { background: #505156; }
+.address {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1em;
+  height: 76%;
+  padding: 0 1.1em;
+  border-radius: 999px;
+  background: #26272a;
+  color: inherit;
+  text-decoration: none;
+}
+.address:hover { background: #1c1d1f; }
+.address span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.address svg { flex: none; opacity: 0.7; }
+
+.pages { position: relative; flex: 1; min-height: 0; }
+.page { position: absolute; inset: 0; background: center / cover; visibility: hidden; }
+[data-mode='desk'] .page.on { visibility: visible; }
+.page iframe { display: block; width: 100%; height: 100%; border: 0; opacity: 0; transition: opacity 0.3s; }
+.page iframe.loaded { opacity: 1; }
 
 /* ---- The open book ---- */
 
