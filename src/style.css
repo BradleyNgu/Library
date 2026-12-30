@@ -55,10 +55,59 @@ html, body {
 .pill:focus-visible { outline: 2px solid var(--lamp); outline-offset: 3px; }
 .pill:disabled { opacity: 0.35; cursor: default; }
 
-#to-shelf, #to-room { position: fixed; opacity: 0; pointer-events: none; }
-#to-shelf { bottom: max(1.5rem, env(safe-area-inset-bottom)); left: 50%; translate: -50% 0; }
+#to-room, #places, #ornament-list, #inspect { position: fixed; opacity: 0; pointer-events: none; transition: opacity 0.4s; }
+#places, #ornament-list {
+  bottom: max(1.5rem, env(safe-area-inset-bottom));
+  left: 0;
+  right: 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.6rem;
+}
+/* Wide windows have bare wall to the left of the tree, so the names go there. */
+@media (min-aspect-ratio: 3/2) {
+  #ornament-list {
+    top: 0;
+    bottom: 0;
+    left: max(1.25rem, 50vw - 78vh);
+    right: auto;
+    flex-flow: column;
+    align-items: flex-start;
+  }
+}
+#places .pill, #ornament-list .pill { white-space: nowrap; }
+#ornament-list .on { background: rgb(62 40 25 / 0.92); border-color: rgb(243 223 184 / 0.55); }
 #to-room { top: 1.25rem; left: 1.25rem; }
-[data-mode='room'] #to-shelf, [data-mode='shelf'] #to-room { opacity: 1; pointer-events: auto; }
+[data-mode='room'] #places, [data-mode='tree'] #ornament-list, [data-mode='ornament'] #inspect,
+[data-mode='shelf'] #to-room, [data-mode='tree'] #to-room { opacity: 1; }
+[data-mode='room'] #places .pill, [data-mode='tree'] #ornament-list .pill, [data-mode='ornament'] #inspect .pill,
+[data-mode='shelf'] #to-room, [data-mode='tree'] #to-room { pointer-events: auto; }
+
+#inspect { inset: 0; text-align: center; }
+#inspect .pill { position: absolute; top: 1.25rem; left: 1.25rem; }
+#inspect h2 {
+  position: absolute;
+  bottom: calc(max(1.25rem, env(safe-area-inset-bottom)) + 1.9rem);
+  left: 0;
+  right: 0;
+  margin: 0;
+  font: 700 2rem/1.1 'Alegreya SC', Georgia, serif;
+}
+#inspect p {
+  position: absolute;
+  bottom: max(1.25rem, env(safe-area-inset-bottom));
+  left: 0;
+  right: 0;
+  margin: 0;
+  font-size: 1.0625rem;
+  line-height: 1.3;
+}
+#inspect .touch { display: none; }
+@media (pointer: coarse) {
+  #inspect .mouse { display: none; }
+  #inspect .touch { display: block; }
+}
 
 #label {
   position: fixed;

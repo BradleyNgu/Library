@@ -33,11 +33,22 @@ export function meshFromSdf(sdf, min, max, cell, colorAt) {
   const nz = Math.ceil((max[2] - min[2]) / cell) + 1;
   const at = (i, j, k) => i + nx * (j + ny * k);
 
+  // Sample in blocks. A block whose middle is far from the surface gets one value for all of
+  // it, which skips most of the volume.
   const field = new Float32Array(nx * ny * nz);
-  for (let k = 0; k < nz; k++)
-    for (let j = 0; j < ny; j++)
-      for (let i = 0; i < nx; i++)
-        field[at(i, j, k)] = sdf(min[0] + i * cell, min[1] + j * cell, min[2] + k * cell);
+  const B = 8;
+  const far = B * cell * Math.sqrt(3);
+  const mid = (B - 1) / 2;
+  for (let bk = 0; bk < nz; bk += B)
+    for (let bj = 0; bj < ny; bj += B)
+      for (let bi = 0; bi < nx; bi += B) {
+        const d = sdf(min[0] + (bi + mid) * cell, min[1] + (bj + mid) * cell, min[2] + (bk + mid) * cell);
+        const close = Math.abs(d) < far;
+        for (let k = bk; k < Math.min(bk + B, nz); k++)
+          for (let j = bj; j < Math.min(bj + B, ny); j++)
+            for (let i = bi; i < Math.min(bi + B, nx); i++)
+              field[at(i, j, k)] = close ? sdf(min[0] + i * cell, min[1] + j * cell, min[2] + k * cell) : d;
+      }
 
   const vertexOf = new Int32Array(field.length).fill(-1);
   const positions = [];

@@ -144,33 +144,20 @@ function buildBed() {
   return bed;
 }
 
-export function createDog() {
-  const root = new THREE.Group();
-  const bed = buildBed();
-  bed.scale.set(0.92, 1, 0.92);
-  root.add(bed);
+function add(parent, geometry, material) {
+  const m = new THREE.Mesh(geometry, material);
+  m.castShadow = m.receiveShadow = true;
+  parent.add(m);
+  return m;
+}
 
-  const dog = new THREE.Group();
-  dog.position.set(0.02, 0.075, 0.03);
-  dog.rotation.y = 0.42;
-  dog.scale.setScalar(1.12);
-  root.add(dog);
+let headGeometry;
 
-  const coat = new THREE.MeshPhysicalMaterial({
-    vertexColors: true, roughness: 0.82, sheen: 0.5, sheenRoughness: 0.5, sheenColor: '#ffcf9a',
-  });
-  const add = (parent, geometry, material) => {
-    const m = new THREE.Mesh(geometry, material);
-    m.castShadow = m.receiveShadow = true;
-    parent.add(m);
-    return m;
-  };
-
-  const body = add(dog, meshFromSdf(bodySdf, [-0.21, -0.02, -0.4], [0.21, 0.28, 0.3], 0.0055, bodyColor), coat);
-
+/** The bulldog's head, with eyelids and ears to pose. The tree ornament uses it too. */
+export function buildHead(coat) {
   const head = new THREE.Group();
-  dog.add(head);
-  add(head, meshFromSdf(headSdf, [-0.13, -0.12, -0.1], [0.13, 0.1, 0.13], 0.0036, headColor), coat);
+  headGeometry ??= meshFromSdf(headSdf, [-0.13, -0.12, -0.1], [0.13, 0.1, 0.13], 0.0036, headColor);
+  add(head, headGeometry, coat);
 
   const wet = new THREE.MeshPhysicalMaterial({ color: '#15100f', roughness: 0.35, clearcoat: 0.6 });
   const nose = add(head, new THREE.SphereGeometry(1, 24, 16), wet);
@@ -205,6 +192,27 @@ export function createDog() {
     add(ear, earGeometry(true), coat);
     ears.push(ear);
   }
+  return { head, lids, ears };
+}
+
+export function createDog() {
+  const root = new THREE.Group();
+  const bed = buildBed();
+  bed.scale.set(0.92, 1, 0.92);
+  root.add(bed);
+
+  const dog = new THREE.Group();
+  dog.position.set(0.02, 0.075, 0.03);
+  dog.rotation.y = 0.42;
+  dog.scale.setScalar(1.12);
+  root.add(dog);
+
+  const coat = new THREE.MeshPhysicalMaterial({
+    vertexColors: true, roughness: 0.82, sheen: 0.5, sheenRoughness: 0.5, sheenColor: '#ffcf9a',
+  });
+  const body = add(dog, meshFromSdf(bodySdf, [-0.21, -0.02, -0.4], [0.21, 0.28, 0.3], 0.0055, bodyColor), coat);
+  const { head, lids, ears } = buildHead(coat);
+  dog.add(head);
 
   const damp = THREE.MathUtils.damp;
   let alert = 0;

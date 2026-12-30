@@ -10,9 +10,11 @@ import { Album } from './album.js';
 import { createBooks, ensureCover, placeholders } from './books.js';
 import { countries } from './countries.js';
 import { createDog } from './dog.js';
+import { createInspector } from './inspect.js';
 import { photosFor } from './photos.js';
 import { createPrinter } from './print.js';
 import { createRoom, SHELF } from './room.js';
+import { createTree, TREE } from './tree.js';
 import { out, tick, tween } from './tween.js';
 
 const { damp, degToRad, lerp } = THREE.MathUtils;
@@ -22,16 +24,22 @@ const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const canvas = $('scene');
 const ui = {
   toShelf: $('to-shelf'),
+  toTree: $('to-tree'),
   toRoom: $('to-room'),
+  ornaments: $('ornament-list'),
+  inspect: $('inspect'),
   label: $('label'),
   list: $('book-list'),
 };
 
-// room -> shelf -> book. 'moving' blocks input while something is animating.
+// room -> shelf -> book, or room -> tree -> ornament.
+// 'moving' blocks input while something is animating.
 let mode = 'moving';
-let hovered = null; // 'dog' | 'shelf' | a book
-let focused = null; // book chosen with the keyboard
+let hovered = null; // 'dog' | 'shelf' | 'tree' | a book | an ornament
+let focused = null; // book or ornament chosen with the keyboard
+let pointed = null; // ornament whose button is under the cursor
 let openBook = null;
+let openOrnament = null;
 
 let renderer;
 try {
@@ -69,6 +77,8 @@ scene.add(dog.root);
 const books = createBooks(scene, countries, room.ornaments);
 const album = new Album();
 const printer = createPrinter();
+const tree = createTree(scene);
+const inspector = createInspector(camera, canvas, headlamp, reducedMotion);
 
 const hitBox = (w, h, d, x, y, z, name) => {
   const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d));
@@ -81,6 +91,7 @@ const hitBox = (w, h, d, x, y, z, name) => {
 const roomTargets = [
   hitBox(SHELF.width + 0.1, SHELF.height, SHELF.depth + 0.1, SHELF.x, SHELF.height / 2, SHELF.back + SHELF.depth / 2, 'shelf'),
   hitBox(0.75, 0.45, 0.75, -0.5, 0.24, -1.4, 'dog'),
+  hitBox(1.05, TREE.height, 1.05, TREE.x, TREE.height / 2, TREE.z, 'tree'),
 ];
 const bookTargets = books.map((b) => b.hit);
 
@@ -89,13 +100,13 @@ const bookTargets = books.map((b) => b.hit);
 const poses = {
   room() {
     const aspect = innerWidth / innerHeight;
-    // Narrow windows get a wider lens so the fire, dog and shelf still fit.
-    const wide = 2 * Math.atan(Math.tan(degToRad(39)) / aspect);
+    // Narrow windows get a wider lens so the tree, fire and shelf still fit.
+    const wide = 2 * Math.atan(Math.tan(degToRad(42)) / aspect);
     return {
       pos: new THREE.Vector3(0.05, 1.14, 1.35),
-      look: new THREE.Vector3(0.18, 0.72, -3),
-      fov: Math.min(76, Math.max(50, THREE.MathUtils.radToDeg(wide))),
-      yaw: aspect < 1.3 ? 0.42 : 0.2,
+      look: new THREE.Vector3(-0.24, 0.74, -3),
+      fov: Math.min(76, Math.max(52, THREE.MathUtils.radToDeg(wide))),
+      yaw: aspect < 1.3 ? 0.6 : 0.2,
       pitch: 0.08,
     };
   },
@@ -110,6 +121,21 @@ const poses = {
       fov,
       yaw: 0.035,
       pitch: 0.025,
+    };
+  },
+  tree() {
+    const aspect = innerWidth / innerHeight;
+    const fov = aspect < 1 ? 58 : 40;
+    const t = Math.tan(degToRad(fov / 2));
+    // In narrower windows the ornament buttons sit below the tree, so leave room for them.
+    const [height, middle] = aspect < 1.5 ? [2.95, 0.9] : [2.7, 1.0];
+    const distance = Math.max(height / 2 / t, 1.6 / 2 / (t * aspect));
+    return {
+      pos: new THREE.Vector3(TREE.x + Math.sin(TREE.facing) * distance, 1.12, TREE.z + Math.cos(TREE.facing) * distance),
+      look: new THREE.Vector3(TREE.x, middle, TREE.z),
+      fov,
+      yaw: 0.05,
+      pitch: 0.035,
     };
   },
 };
@@ -177,6 +203,7 @@ async function takeBook(book) {
   setMode('moving');
   openBook = book;
   const cover = ensureCover(book);
+  headlamp.position.set(0, 0, 0);
   const { position, rotation } = book.group;
 
   const z0 = position.z;
@@ -226,9 +253,42 @@ async function returnBook() {
   if (focused === book) buttonFor.get(book).focus({ preventScroll: true });
 }
 
+// ---- Taking an ornament off the tree ----------------------------------------
+
+async function takeOrnament(ornament) {
+  setMode('moving');
+  openOrnament = ornament;
+  ui.inspect.querySelector('h2').textContent = ornament.name;
+  await inspector.take(ornament);
+  setMode('ornament');
+  ui.inspect.querySelector('button').focus({ preventScroll: true });
+}
+
+async function hangOrnament() {
+  const ornament = openOrnament;
+  setMode('moving');
+  await inspector.putBack();
+  openOrnament = null;
+  setMode('tree');
+  if (focused === ornament) buttonFor.get(ornament).focus({ preventScroll: true });
+}
+
 // ---- Input ------------------------------------------------------------------
 
 const buttonFor = new Map();
+for (const ornament of tree.ornaments) {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'pill';
+  button.textContent = ornament.name;
+  button.addEventListener('click', () => mode === 'tree' && takeOrnament(ornament));
+  button.addEventListener('focus', () => (focused = ornament));
+  button.addEventListener('blur', () => mode === 'tree' && (focused = null));
+  button.addEventListener('pointerenter', () => (pointed = ornament));
+  button.addEventListener('pointerleave', () => (pointed = null));
+  buttonFor.set(ornament, button);
+  ui.ornaments.append(button);
+}
 for (const book of books) {
   const button = document.createElement('button');
   button.type = 'button';
@@ -246,7 +306,10 @@ function setMode(next) {
   mode = next;
   document.body.dataset.mode = next;
   ui.toShelf.inert = next !== 'room';
-  ui.toRoom.inert = next !== 'shelf';
+  ui.toTree.inert = next !== 'room';
+  ui.toRoom.inert = next !== 'shelf' && next !== 'tree';
+  ui.ornaments.inert = next !== 'tree';
+  ui.inspect.inert = next !== 'ornament';
   ui.list.inert = next !== 'shelf';
   hovered = null;
 }
@@ -254,10 +317,11 @@ function setMode(next) {
 const ray = new THREE.Raycaster();
 const ndc = new THREE.Vector2();
 function pick() {
-  if (!pointer.inside || (mode !== 'room' && mode !== 'shelf')) return null;
+  const targets = { room: roomTargets, shelf: bookTargets, tree: tree.targets }[mode];
+  if (!pointer.inside || !targets) return null;
   ray.setFromCamera(ndc.set(pointer.x, pointer.y), camera);
-  const hit = ray.intersectObjects(mode === 'room' ? roomTargets : bookTargets, false)[0];
-  return hit ? (hit.object.userData.book ?? hit.object.userData.name) : null;
+  const hit = ray.intersectObjects(targets, false)[0]?.object.userData;
+  return hit ? (hit.book ?? hit.ornament ?? hit.name) : null;
 }
 
 function movePointer(e) {
@@ -279,12 +343,15 @@ canvas.addEventListener('pointerup', (e) => {
   movePointer(e);
   const target = pick();
   if (e.pointerType !== 'mouse') pointer.inside = target === 'dog';
-  if (target === 'shelf') travel('shelf');
+  if (target === 'shelf' || target === 'tree') travel(target);
   else if (target?.country) takeBook(target);
+  else if (target?.holder) takeOrnament(target);
 });
 
 ui.toShelf.addEventListener('click', () => mode === 'room' && travel('shelf'));
-ui.toRoom.addEventListener('click', () => mode === 'shelf' && travel('room'));
+ui.toTree.addEventListener('click', () => mode === 'room' && travel('tree'));
+ui.toRoom.addEventListener('click', () => (mode === 'shelf' || mode === 'tree') && travel('room'));
+ui.inspect.querySelector('button').addEventListener('click', () => mode === 'ornament' && hangOrnament());
 album.close.addEventListener('click', () => mode === 'book' && returnBook());
 album.root.querySelector('.print-book').addEventListener('click', () => mode === 'book' && printer.open(openBook.country, album.photos));
 album.root.querySelector('.scrim').addEventListener('click', () => mode === 'book' && returnBook());
@@ -295,7 +362,10 @@ addEventListener('keydown', (e) => {
     if (e.key === 'ArrowRight') album.turn(1);
     if (e.key === 'ArrowLeft') album.turn(-1);
     if (e.key === 'Escape') returnBook();
-  } else if (mode === 'shelf' && e.key === 'Escape') travel('room');
+  } else if (mode === 'ornament') {
+    if (e.key === 'Escape') hangOrnament();
+    else if (inspector.key(e.key)) e.preventDefault();
+  } else if ((mode === 'shelf' || mode === 'tree') && e.key === 'Escape') travel('room');
 });
 
 // ---- Frame loop -------------------------------------------------------------
@@ -317,9 +387,11 @@ function frame(now) {
 
   hovered = pick();
   const chosen = mode === 'shelf' ? (hovered ?? focused) : null;
-  canvas.style.cursor = hovered ? 'pointer' : '';
+  const chosenOrnament = mode === 'tree' ? (hovered ?? pointed ?? focused) : null;
+  if (mode === 'ornament') canvas.style.cursor = inspector.dragging ? 'grabbing' : 'grab';
+  else canvas.style.cursor = hovered ? 'pointer' : '';
 
-  const settle = mode === 'room' || mode === 'shelf';
+  const settle = mode === 'room' || mode === 'shelf' || mode === 'tree';
   sway.x = damp(sway.x, settle ? pointer.x : 0, 3.2, dt);
   sway.y = damp(sway.y, settle ? pointer.y : 0, 3.2, dt);
   applyCamera();
@@ -338,7 +410,11 @@ function frame(now) {
   if (ui.label.textContent !== text && text) ui.label.textContent = text;
   ui.label.classList.toggle('on', Boolean(text));
 
+  for (const ornament of tree.ornaments) buttonFor.get(ornament).classList.toggle('on', ornament === chosenOrnament);
+
   room.update(time, dt);
+  tree.update(time, dt, chosenOrnament);
+  inspector.update(dt);
   dog.update(time, dt, hovered === 'dog');
   renderer.render(scene, camera);
 }

@@ -15,8 +15,18 @@
     <canvas id="scene" aria-hidden="true"></canvas>
 
     <main>
-      <h1 class="sr-only">Library: a living room with a fire, a sleepy French bulldog and a shelf of travel albums</h1>
-      <button id="to-shelf" class="pill" type="button">Go to the bookshelf</button>
+      <h1 class="sr-only">Library: a living room with a fire, a sleepy French bulldog, a Christmas tree and a shelf of travel albums</h1>
+      <div id="places">
+        <button id="to-tree" class="pill" type="button">Look at the tree</button>
+        <button id="to-shelf" class="pill" type="button">Go to the bookshelf</button>
+      </div>
+      <div id="ornament-list" role="group" aria-label="Ornaments to pick up"></div>
+      <section id="inspect" aria-label="Ornament">
+        <button class="pill" type="button">Hang it back up</button>
+        <h2></h2>
+        <p class="mouse">Drag to turn it, scroll to zoom</p>
+        <p class="touch">Drag to turn it, pinch to zoom</p>
+      </section>
       <button id="to-room" class="pill" type="button">Back to the fire</button>
       <p id="label" aria-live="polite"></p>
       <ul id="book-list" class="sr-only" aria-label="Books on the shelf"></ul>
